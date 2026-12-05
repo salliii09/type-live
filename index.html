@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fff4fa"><title>TYPE LIVE ♡</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--pink:#f4a9c9;--pink2:#ffe2ef;--lav:#dcd5ff;--ink:#554b62;--muted:#998da5;--white:#fff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:"Zen Maru Gothic",sans-serif;color:var(--ink);background:radial-gradient(circle at 10% 5%,#fff 0 8%,transparent 30%),linear-gradient(135deg,#fff4fa,#f5f1ff 58%,#fff8f2)}
+button,input,textarea{font:inherit}button{cursor:pointer;border:0}
+header{height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,4vw,48px);border-bottom:1px solid #f3e6f0;background:#ffffffb8;backdrop-filter:blur(12px);position:sticky;top:0;z-index:5}
+.logo{font-weight:900;font-size:22px;letter-spacing:.04em;color:#dc85ae}.logo span{color:#a99be5}.top-actions{display:flex;gap:8px;align-items:center}
+.pill{border:1px solid #f0d9e7;background:#fff;border-radius:999px;padding:9px 15px;color:var(--ink);font-size:13px}
+main{max-width:1100px;margin:0 auto;padding:36px 20px 60px}
+.hero{text-align:center;padding:32px 0 24px}.eyebrow{color:#c27da4;font-size:12px;letter-spacing:.2em;font-weight:700}.hero h1{font-size:clamp(32px,6vw,56px);margin:9px 0;color:#78658f;line-height:1.2}.hero p{color:var(--muted);margin:8px 0}
+.panel{max-width:650px;margin:0 auto;background:#ffffffd9;border:1px solid #f1dfeb;border-radius:28px;padding:clamp(20px,4vw,34px);box-shadow:0 18px 55px #c7a9c31c}
+.field{display:flex;flex-direction:column;gap:7px;margin:14px 0}.field label{font-size:13px;font-weight:700;color:#88758f}.field input{width:100%;border:1px solid #eadce9;border-radius:15px;padding:13px 15px;outline:none;background:#fff;color:var(--ink)}.field input:focus,textarea:focus{border-color:#dba2c4;box-shadow:0 0 0 3px #fce8f2}
+.primary{background:linear-gradient(110deg,#efabd0,#c9b8f7);color:#fff;border-radius:16px;padding:14px 22px;font-weight:900;box-shadow:0 7px 18px #d7a8cf44}.primary:disabled{opacity:.55;cursor:wait}.wide{width:100%;margin-top:8px}.subtle{color:var(--muted);font-size:12px;text-align:center;line-height:1.7;margin-top:18px}
+.hidden{display:none!important}.room-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 18px}.room-title{font-size:21px;font-weight:900}.room-tools{display:flex;flex-wrap:wrap;gap:8px}.status{font-size:12px;color:#8b7b98;background:#fff;border:1px solid #eee2ef;border-radius:99px;padding:8px 12px}.status.live{color:#4e9d81;background:#effaf5;border-color:#d8f0e4}
+.people{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:stretch}
+.person{background:#fff;border:1px solid #eddfed;border-radius:23px;overflow:hidden;min-width:0;box-shadow:0 8px 24px #bba5c21a}
+.person-top{display:flex;align-items:center;gap:10px;padding:13px 15px;background:linear-gradient(90deg,#fff4f9,#f7f4ff);border-bottom:1px solid #f1e7f0}
+.avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#f9dce9;display:grid;place-items:center;font-size:20px;overflow:hidden;border:2px solid white;box-shadow:0 2px 8px #caaac544}
+.person-name{font-weight:900;font-size:14px}.typing{margin-left:auto;font-size:11px;color:#b18aa9}.person textarea{display:block;width:100%;min-height:240px;resize:vertical;border:0;outline:0;padding:18px;background:transparent;color:#5b5066;font-size:17px;line-height:1.8}
+.me textarea{background:#fffafd}.readonly textarea{background:#fcfbff}
+.empty{text-align:center;color:#aa9bb0;padding:36px 10px}
+.notice{margin:14px 0;padding:12px 15px;border-radius:14px;background:#fff5e9;color:#9a7950;font-size:12px;line-height:1.6}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#63556e;color:white;padding:11px 17px;border-radius:99px;font-size:13px;z-index:10;box-shadow:0 6px 24px #554b6233}
+.file{font-size:11px;color:#9c8ca4;cursor:pointer}.small{font-size:12px;color:var(--muted)}
+@media(max-width:600px){header{height:58px}.logo{font-size:19px}main{padding:20px 12px 40px}.hero{padding:22px 0 18px}.room-head{align-items:flex-start}.room-tools{width:100%}.person textarea{min-height:190px}}
+</style>
+</head>
+<body>
+<header><div class="logo">TYPE <span>LIVE</span> ♡</div><div class="top-actions"><button class="pill" id="profileBtn">プロフィール設定</button></div></header>
+<main>
+<section id="landing">
+ <div class="hero"><div class="eyebrow">WRITE TOGETHER, LIVE TOGETHER</div><h1>言葉が、リアルタイムでつながる。</h1><p>同じルームで、みんなの文字がすぐに見えるよ。</p></div>
+ <div class="panel">
+  <div class="field"><label>あなたの名前</label><input id="nameInput" maxlength="24" placeholder="名前を入力してね"></div>
+  <button class="primary wide" id="createBtn">＋ 新しいルームを作る</button>
+  <div class="subtle">友達が作ったルームのURLを開くと、そのまま入力画面に参加できるよ。<br>ルーム作成者がページを開いている間、ルームを利用できます。</div>
+ </div>
+</section>
+<section id="room" class="hidden">
+ <div class="room-head"><div><div class="room-title" id="roomTitle">TYPE LIVE ROOM</div><div class="small" id="memberCount">接続中…</div></div><div class="room-tools"><span class="status" id="connectionStatus">接続準備中</span><button class="pill" id="copyBtn">URLをコピー</button><button class="pill" id="leaveBtn">退出</button></div></div>
+ <div class="notice" id="roomNotice">入力した文字は接続中の参加者にリアルタイムで共有されます。ルーム作成者がページを閉じるとルームは終了します。</div>
+ <div class="people" id="people"></div>
+</section>
+</main>
+<div id="toast" class="hidden"></div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+let peer=null,host=false,hostConn=null,connections=new Map(),members=new Map(),myId='',roomCode='',myName='ゲスト',myAvatar='',roomUrl='';
+let toastTimer;
+function toast(t){$('toast').textContent=t;$('toast').classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.add('hidden'),2300)}
+function profile(){const n=prompt('表示する名前',localStorage.tlName||'');if(n!==null&&n.trim()){myName=n.trim().slice(0,24);localStorage.tlName=myName;render()}const choose=confirm('プロフィール画像を設定する？');if(choose){const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>{const file=f.files[0];if(!file)return;const rd=new FileReader();rd.onload=()=>{myAvatar=rd.result;localStorage.tlAvatar=myAvatar;render()};rd.readAsDataURL(file)};f.click()}}
+function setStatus(t,live=false){$('connectionStatus').textContent=t;$('connectionStatus').classList.toggle('live',live)}
+function makeId(){return Math.random().toString(36).slice(2,9)}
+function showRoom(){ $('landing').classList.add('hidden');$('room').classList.remove('hidden');$('roomTitle').textContent='TYPE LIVE ROOM · '+roomCode.toUpperCase();roomUrl=location.href; }
+function render(){
+ const all=[{id:myId,name:myName,avatar:myAvatar,text:members.get(myId)?.text||'',self:true},...Array.from(members.values()).filter(m=>m.id!==myId)];
+ $('memberCount').textContent=all.length+' 人が参加中';
+ $('people').innerHTML='';
+ all.forEach(m=>{
+  const card=document.createElement('article');card.className='person '+(m.self?'me':'readonly');
+  const top=document.createElement('div');top.className='person-top';
+  const av=document.createElement('div');av.className='avatar';if(m.avatar){const img=document.createElement('img');img.src=m.avatar;img.className='avatar';img.alt='';av.replaceWith(img)}else av.textContent='♡';
+  const nm=document.createElement('div');nm.className='person-name';nm.textContent=m.name+(m.self?'（あなた）':'');
+  const typing=document.createElement('div');typing.className='typing';typing.textContent=m.self?'入力中':(m.typing?'入力中…':'参加中');
+  top.append(av,nm,typing);
+  const ta=document.createElement('textarea');ta.placeholder=m.self?'ここに入力すると、みんなの画面にすぐ反映されるよ…':'相手が入力すると、ここに表示されるよ';ta.value=m.text||'';ta.readOnly=!m.self;
+  if(m.self){ta.addEventListener('input',()=>{const item={id:myId,name:myName,avatar:myAvatar,text:ta.value,typing:true};members.set(myId,item);send({type:'update',member:item});});}
+  card.append(top,ta);$('people').append(card);
+ });
+}
+function send(msg){if(host){broadcast(msg)}else if(hostConn&&hostConn.open)hostConn.send(msg)}
+function broadcast(msg,except){for(const [id,c] of connections){if(id!==except&&c.open)c.send(msg)}}
+function acceptConn(c){
+ connections.set(c.peer,c);
+ c.on('data',data=>{
+  if(data.type==='hello'){const m={id:c.peer,name:String(data.name||'ゲスト').slice(0,24),avatar:data.avatar||'',text:'',typing:false};members.set(c.peer,m);c.send({type:'snapshot',members:Array.from(members.values())});broadcast({type:'join',member:m},c.peer);render();}
+  if(data.type==='update'&&members.has(c.peer)){const m={...members.get(c.peer),...data.member,id:c.peer};members.set(c.peer,m);broadcast({type:'update',member:m},c.peer);render();}
+  if(data.type==='leave'){members.delete(c.peer);connections.delete(c.peer);broadcast({type:'remove',id:c.peer});render();}
+ });
+ c.on('close',()=>{connections.delete(c.peer);members.delete(c.peer);broadcast({type:'remove',id:c.peer});render()});
+ c.on('error',()=>{});
+}
+function hostRoom(){
+ host=true;roomCode=makeId();myId='host-'+roomCode;members.set(myId,{id:myId,name:myName,avatar:myAvatar,text:'',typing:false});
+ peer=new Peer('typelive-'+roomCode);
+ peer.on('open',()=>{showRoom();setStatus('ルーム作成済み・接続待ち',true);render();const url=new URL(location.href);url.hash='room='+roomCode;history.replaceState({},'',url);roomUrl=url.href;toast('ルームを作成したよ！URLを友達に送ってね');});
+ peer.on('connection',acceptConn);
+ peer.on('error',e=>{setStatus('接続エラー');toast('ルームを作成できなかったよ。もう一度試してね');console.error(e)});
+}
+function joinRoom(code){
+ host=false;roomCode=code;myId='guest-'+makeId();showRoom();setStatus('ルームに接続中…');
+ peer=new Peer();
+ peer.on('open',()=>{hostConn=peer.connect('typelive-'+roomCode,{reliable:true});hostConn.on('open',()=>{setStatus('ライブ接続中',true);hostConn.send({type:'hello',name:myName,avatar:myAvatar});});hostConn.on('data',data=>{
+  if(data.type==='snapshot'){members.clear();data.members.forEach(m=>members.set(m.id,m));members.set(myId,{id:myId,name:myName,avatar:myAvatar,text:'',self:true});render()}
+  if(data.type==='join'){members.set(data.member.id,data.member);render()}
+  if(data.type==='update'){members.set(data.member.id,data.member);render()}
+  if(data.type==='remove'){members.delete(data.id);render()}
+ });hostConn.on('close',()=>{setStatus('ルームとの接続が切れました');toast('ルーム作成者との接続が切れたよ')});});
+ peer.on('error',e=>{setStatus('接続できません');toast('ルームが見つからないか、作成者が退出した可能性があります');console.error(e)});
+}
+$('createBtn').onclick=()=>{myName=$('nameInput').value.trim()||localStorage.tlName||'ゲスト';localStorage.tlName=myName;myAvatar=localStorage.tlAvatar||'';$('createBtn').disabled=true;hostRoom()};
+$('profileBtn').onclick=profile;
+$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(roomUrl||location.href);toast('ルームURLをコピーしたよ')}catch(e){prompt('このURLをコピーしてね',roomUrl||location.href)}};
+$('leaveBtn').onclick=()=>{if(host)toast('作成者が退出するとルームは終了します');if(hostConn)hostConn.send({type:'leave'});if(peer)peer.destroy();location.href=location.pathname};
+myName=localStorage.tlName||'ゲスト';myAvatar=localStorage.tlAvatar||'';$('nameInput').value=myName;
+const match=location.hash.match(/room=([a-z0-9]+)/i);if(match){myName=localStorage.tlName||prompt('ルームで使う名前', 'ゲスト')||'ゲスト';localStorage.tlName=myName;myAvatar=localStorage.tlAvatar||'';joinRoom(match[1]);}
+})();
+</script>
+</body></html>
