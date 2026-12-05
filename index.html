@@ -65,6 +65,10 @@ function setStatus(t,live=false){$('connectionStatus').textContent=t;$('connecti
 function makeId(){return Math.random().toString(36).slice(2,9)}
 function showRoom(){ $('landing').classList.add('hidden');$('room').classList.remove('hidden');$('roomTitle').textContent='TYPE LIVE ROOM · '+roomCode.toUpperCase();roomUrl=location.href; }
 function render(){
+ const active=document.activeElement;
+ const focusId=active&&active.dataset?active.dataset.owner:null;
+ const selectionStart=active&&typeof active.selectionStart==="number"?active.selectionStart:null;
+ const selectionEnd=active&&typeof active.selectionEnd==="number"?active.selectionEnd:null;
  const all=[{id:myId,name:myName,avatar:myAvatar,text:members.get(myId)?.text||'',self:true},...Array.from(members.values()).filter(m=>m.id!==myId)];
  $('memberCount').textContent=all.length+' 人が参加中';
  $('people').innerHTML='';
@@ -75,10 +79,14 @@ function render(){
   const nm=document.createElement('div');nm.className='person-name';nm.textContent=m.name+(m.self?'（あなた）':'');
   const typing=document.createElement('div');typing.className='typing';typing.dataset.typingFor=m.id;typing.textContent=m.typing?'入力中…':'参加中';
   top.append(av,nm,typing);
-  const ta=document.createElement('textarea');ta.placeholder=m.self?'ここに入力すると、みんなの画面にすぐ反映されるよ…':'相手が入力すると、ここに表示されるよ';ta.value=m.text||'';ta.readOnly=!m.self;
+  const ta=document.createElement('textarea');ta.dataset.owner=m.id;ta.placeholder=m.self?'ここに入力すると、みんなの画面にすぐ反映されるよ…':'相手が入力すると、ここに表示されるよ';ta.value=m.text||'';ta.readOnly=!m.self;
   if(m.self){ta.addEventListener('input',()=>{const item={id:myId,name:myName,avatar:myAvatar,text:ta.value,typing:true};members.set(myId,item);send({type:'update',member:item});setOwnTyping(true);clearTimeout(typingTimer);typingTimer=setTimeout(()=>{const idle={...item,typing:false};members.set(myId,idle);send({type:'update',member:idle});setOwnTyping(false)},1100);});}
   card.append(top,ta);$('people').append(card);
  });
+ if(focusId){
+  const target=Array.from($('people').querySelectorAll('textarea')).find(el=>el.dataset.owner===focusId);
+  if(target){target.focus({preventScroll:true});if(selectionStart!==null&&selectionEnd!==null){try{target.setSelectionRange(selectionStart,selectionEnd)}catch(e){}}}
+ }
 }
 function send(msg){if(host){broadcast(msg)}else if(hostConn&&hostConn.open)hostConn.send(msg)}
 function setOwnTyping(active){const el=document.querySelector('[data-typing-for="'+myId+'"]');if(el)el.textContent=active?'入力中…':'参加中'}
