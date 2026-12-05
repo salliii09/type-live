@@ -86,7 +86,7 @@ function broadcast(msg,except){for(const [id,c] of connections){if(id!==except&&
 function acceptConn(c){
  connections.set(c.peer,c);
  c.on('data',data=>{
-  if(data.type==='hello'){const m={id:c.peer,name:String(data.name||'ゲスト').slice(0,24),avatar:data.avatar||'',text:'',typing:false};members.set(c.peer,m);c.send({type:'snapshot',members:Array.from(members.values())});broadcast({type:'join',member:m},c.peer);render();}
+  if(data.type==='hello'){const m={id:c.peer,name:String(data.name||'ゲスト').slice(0,24),avatar:data.avatar||'',text:'',typing:false};members.set(c.peer,m);c.send({type:'snapshot',members:Array.from(members.values()).filter(m=>m.id!==c.peer)});broadcast({type:'join',member:m},c.peer);render();}
   if(data.type==='update'&&members.has(c.peer)){const m={...members.get(c.peer),...data.member,id:c.peer};members.set(c.peer,m);broadcast({type:'update',member:m},c.peer);render();}
   if(data.type==='leave'){members.delete(c.peer);connections.delete(c.peer);broadcast({type:'remove',id:c.peer});render();}
  });
