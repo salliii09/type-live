@@ -27,6 +27,8 @@ main{max-width:1100px;margin:0 auto;padding:36px 20px 60px}
 .notice{margin:14px 0;padding:12px 15px;border-radius:14px;background:#fff5e9;color:#9a7950;font-size:12px;line-height:1.6}
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#63556e;color:white;padding:11px 17px;border-radius:99px;font-size:13px;z-index:10;box-shadow:0 6px 24px #554b6233}
 .file{font-size:11px;color:#9c8ca4;cursor:pointer}.small{font-size:12px;color:var(--muted)}
+.person textarea{text-align:center;padding-top:82px;min-height:280px}
+.modal-backdrop{position:fixed;inset:0;background:#40354d66;display:grid;place-items:center;padding:18px;z-index:20}.modal{width:min(420px,100%);background:#fff;border:1px solid #f0dce9;border-radius:24px;padding:24px;box-shadow:0 20px 70px #49334a44}.modal h2{margin:0 0 14px;color:#80658f;font-size:21px}.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}.avatar-preview{width:76px;height:76px;border-radius:50%;object-fit:cover;background:#f9dce9;border:3px solid #fff;box-shadow:0 2px 12px #caaac544}
 @media(max-width:600px){header{height:58px}.logo{font-size:19px}main{padding:20px 12px 40px}.hero{padding:22px 0 18px}.room-head{align-items:flex-start}.room-tools{width:100%}.person textarea{min-height:190px}}
 </style>
 </head>
@@ -42,20 +44,23 @@ main{max-width:1100px;margin:0 auto;padding:36px 20px 60px}
  </div>
 </section>
 <section id="room" class="hidden">
- <div class="room-head"><div><div class="room-title" id="roomTitle">TYPE LIVE ROOM</div><div class="small" id="memberCount">接続中…</div></div><div class="room-tools"><span class="status" id="connectionStatus">接続準備中</span><button class="pill" id="copyBtn">URLをコピー</button><button class="pill" id="leaveBtn">退出</button></div></div>
+ <div class="room-head"><div><div class="room-title" id="roomTitle">TYPE LIVE ROOM</div><div class="small" id="memberCount">接続中…</div></div><div class="room-tools"><span class="status" id="connectionStatus">接続準備中</span><button class="pill" id="qrBtn">QRコード</button><button class="pill" id="copyBtn">URLをコピー</button><button class="pill" id="leaveBtn">退出</button></div></div>
  <div class="notice" id="roomNotice">入力した文字は接続中の参加者にリアルタイムで共有されます。ルーム作成者がページを閉じるとルームは終了します。</div>
  <div class="people" id="people"></div>
 </section>
 </main>
 <div id="toast" class="hidden"></div>
+<div id="qrModal" class="modal-backdrop hidden"><div class="modal"><h2>ルーム参加用QRコード ♡</h2><div id="qrCanvas" style="display:grid;place-items:center;padding:18px;background:#fff;border-radius:16px"></div><p class="small" style="text-align:center">友達にこのQRコードを読み取ってもらうと、ルームに参加できるよ。</p><div class="modal-actions"><button class="pill" id="closeQr">閉じる</button></div></div></div>
+<div id="profileModal" class="modal-backdrop hidden"><div class="modal"><h2>プロフィール設定 ♡</h2><div style="display:flex;align-items:center;gap:16px;margin-bottom:14px"><img id="avatarPreview" class="avatar-preview" alt="プロフィール画像"><button class="pill" id="changeAvatarBtn">アイコンを選ぶ</button><input id="avatarFile" type="file" accept="image/*" hidden></div><div class="field"><label>表示名</label><input id="profileNameInput" maxlength="24" placeholder="名前"></div><div class="modal-actions"><button class="pill" id="cancelProfile">キャンセル</button><button class="primary" id="saveProfile">保存する</button></div></div></div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
 let peer=null,host=false,hostConn=null,connections=new Map(),members=new Map(),myId='',roomCode='',myName='ゲスト',myAvatar='',roomUrl='';
-let toastTimer;
+let toastTimer,typingTimer=null;
 function toast(t){$('toast').textContent=t;$('toast').classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.add('hidden'),2300)}
-function profile(){const n=prompt('表示する名前',localStorage.tlName||'');if(n!==null&&n.trim()){myName=n.trim().slice(0,24);localStorage.tlName=myName;render()}const choose=confirm('プロフィール画像を設定する？');if(choose){const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>{const file=f.files[0];if(!file)return;const rd=new FileReader();rd.onload=()=>{myAvatar=rd.result;localStorage.tlAvatar=myAvatar;render()};rd.readAsDataURL(file)};f.click()}}
+function profile(){ $('profileNameInput').value=myName;$('avatarPreview').src=myAvatar||'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" rx="50" fill="#f9dce9"/><text x="50" y="63" text-anchor="middle" font-size="48" fill="#c27da4">♡</text></svg>');$('profileModal').classList.remove('hidden')}
 function setStatus(t,live=false){$('connectionStatus').textContent=t;$('connectionStatus').classList.toggle('live',live)}
 function makeId(){return Math.random().toString(36).slice(2,9)}
 function showRoom(){ $('landing').classList.add('hidden');$('room').classList.remove('hidden');$('roomTitle').textContent='TYPE LIVE ROOM · '+roomCode.toUpperCase();roomUrl=location.href; }
@@ -66,16 +71,17 @@ function render(){
  all.forEach(m=>{
   const card=document.createElement('article');card.className='person '+(m.self?'me':'readonly');
   const top=document.createElement('div');top.className='person-top';
-  const av=document.createElement('div');av.className='avatar';if(m.avatar){const img=document.createElement('img');img.src=m.avatar;img.className='avatar';img.alt='';av.replaceWith(img)}else av.textContent='♡';
+  let av;if(m.avatar){av=document.createElement('img');av.src=m.avatar;av.className='avatar';av.alt='プロフィール画像'}else{av=document.createElement('div');av.className='avatar';av.textContent='♡'}
   const nm=document.createElement('div');nm.className='person-name';nm.textContent=m.name+(m.self?'（あなた）':'');
-  const typing=document.createElement('div');typing.className='typing';typing.textContent=m.self?'入力中':(m.typing?'入力中…':'参加中');
+  const typing=document.createElement('div');typing.className='typing';typing.dataset.typingFor=m.id;typing.textContent=m.typing?'入力中…':'参加中';
   top.append(av,nm,typing);
   const ta=document.createElement('textarea');ta.placeholder=m.self?'ここに入力すると、みんなの画面にすぐ反映されるよ…':'相手が入力すると、ここに表示されるよ';ta.value=m.text||'';ta.readOnly=!m.self;
-  if(m.self){ta.addEventListener('input',()=>{const item={id:myId,name:myName,avatar:myAvatar,text:ta.value,typing:true};members.set(myId,item);send({type:'update',member:item});});}
+  if(m.self){ta.addEventListener('input',()=>{const item={id:myId,name:myName,avatar:myAvatar,text:ta.value,typing:true};members.set(myId,item);send({type:'update',member:item});setOwnTyping(true);clearTimeout(typingTimer);typingTimer=setTimeout(()=>{const idle={...item,typing:false};members.set(myId,idle);send({type:'update',member:idle});setOwnTyping(false)},1100);});}
   card.append(top,ta);$('people').append(card);
  });
 }
 function send(msg){if(host){broadcast(msg)}else if(hostConn&&hostConn.open)hostConn.send(msg)}
+function setOwnTyping(active){const el=document.querySelector('[data-typing-for="'+myId+'"]');if(el)el.textContent=active?'入力中…':'参加中'}
 function broadcast(msg,except){for(const [id,c] of connections){if(id!==except&&c.open)c.send(msg)}}
 function acceptConn(c){
  connections.set(c.peer,c);
@@ -107,6 +113,13 @@ function joinRoom(code){
 }
 $('createBtn').onclick=()=>{myName=$('nameInput').value.trim()||localStorage.tlName||'ゲスト';localStorage.tlName=myName;myAvatar=localStorage.tlAvatar||'';$('createBtn').disabled=true;hostRoom()};
 $('profileBtn').onclick=profile;
+$('changeAvatarBtn').onclick=()=>$('avatarFile').click();
+$('avatarFile').onchange=()=>{const file=$('avatarFile').files[0];if(!file)return;if(!file.type.startsWith('image/')){toast('画像ファイルを選んでね');return}const rd=new FileReader();rd.onload=()=>{$('avatarPreview').src=rd.result;$('avatarPreview').dataset.pending=rd.result};rd.readAsDataURL(file)};
+$('cancelProfile').onclick=()=>$('profileModal').classList.add('hidden');
+$('saveProfile').onclick=()=>{myName=$('profileNameInput').value.trim()||'ゲスト';localStorage.tlName=myName;if($('avatarPreview').dataset.pending){myAvatar=$('avatarPreview').dataset.pending;localStorage.tlAvatar=myAvatar;delete $('avatarPreview').dataset.pending}const mine=members.get(myId);if(mine){const updated={...mine,name:myName,avatar:myAvatar};members.set(myId,updated);send({type:'update',member:updated})} $('profileModal').classList.add('hidden');render();toast('プロフィールを更新したよ')};
+$('qrBtn').onclick=()=>{if(!roomCode){toast('ルーム作成後に使えるよ');return}$('qrCanvas').innerHTML='';$('qrModal').classList.remove('hidden');const url=location.href;if(window.QRCode)new QRCode($('qrCanvas'),{text:url,width:220,height:220,colorDark:'#554b62',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});else $('qrCanvas').textContent='QRコードを読み込めませんでした'};
+$('closeQr').onclick=()=>$('qrModal').classList.add('hidden');
+$('qrModal').onclick=e=>{if(e.target===$('qrModal'))$('qrModal').classList.add('hidden')};
 $('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(roomUrl||location.href);toast('ルームURLをコピーしたよ')}catch(e){prompt('このURLをコピーしてね',roomUrl||location.href)}};
 $('leaveBtn').onclick=()=>{if(host)toast('作成者が退出するとルームは終了します');if(hostConn)hostConn.send({type:'leave'});if(peer)peer.destroy();location.href=location.pathname};
 myName=localStorage.tlName||'ゲスト';myAvatar=localStorage.tlAvatar||'';$('nameInput').value=myName;
