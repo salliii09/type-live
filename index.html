@@ -65,28 +65,52 @@ function setStatus(t,live=false){$('connectionStatus').textContent=t;$('connecti
 function makeId(){return Math.random().toString(36).slice(2,9)}
 function showRoom(){ $('landing').classList.add('hidden');$('room').classList.remove('hidden');$('roomTitle').textContent='TYPE LIVE ROOM · '+roomCode.toUpperCase();roomUrl=location.href; }
 function render(){
- const active=document.activeElement;
- const focusId=active&&active.dataset?active.dataset.owner:null;
- const selectionStart=active&&typeof active.selectionStart==="number"?active.selectionStart:null;
- const selectionEnd=active&&typeof active.selectionEnd==="number"?active.selectionEnd:null;
  const all=[{id:myId,name:myName,avatar:myAvatar,text:members.get(myId)?.text||'',self:true},...Array.from(members.values()).filter(m=>m.id!==myId)];
  $('memberCount').textContent=all.length+' 人が参加中';
  $('people').innerHTML='';
  all.forEach(m=>{
-  const card=document.createElement('article');card.className='person '+(m.self?'me':'readonly');
+  const card=document.createElement('article');card.className='person '+(m.self?'me':'readonly');card.dataset.card=m.id;
   const top=document.createElement('div');top.className='person-top';
   let av;if(m.avatar){av=document.createElement('img');av.src=m.avatar;av.className='avatar';av.alt='プロフィール画像'}else{av=document.createElement('div');av.className='avatar';av.textContent='♡'}
   const nm=document.createElement('div');nm.className='person-name';nm.textContent=m.name+(m.self?'（あなた）':'');
   const typing=document.createElement('div');typing.className='typing';typing.dataset.typingFor=m.id;typing.textContent=m.typing?'入力中…':'参加中';
   top.append(av,nm,typing);
   const ta=document.createElement('textarea');ta.dataset.owner=m.id;ta.placeholder=m.self?'ここに入力すると、みんなの画面にすぐ反映されるよ…':'相手が入力すると、ここに表示されるよ';ta.value=m.text||'';ta.readOnly=!m.self;
-  if(m.self){ta.addEventListener('input',()=>{const item={id:myId,name:myName,avatar:myAvatar,text:ta.value,typing:true};members.set(myId,item);send({type:'update',member:item});setOwnTyping(true);clearTimeout(typingTimer);typingTimer=setTimeout(()=>{const idle={...item,typing:false};members.set(myId,idle);send({type:'update',member:idle});setOwnTyping(false)},1100);});}
+  if(m.self){ta.addEventListener('input',()=>{
+   const item={id:myId,name:myName,avatar:myAvatar,text:ta.value,typing:true};
+   members.set(myId,item);setOwnTyping(true);queueUpdate(item);
+   clearTimeout(typingTimer);typingTimer=setTimeout(()=>{
+    const idle={...item,text:ta.value,typing:false};members.set(myId,idle);queueUpdate(idle,true);setOwnTyping(false)
+   },1100);
+  });}
   card.append(top,ta);$('people').append(card);
  });
- if(focusId){
-  const target=Array.from($('people').querySelectorAll('textarea')).find(el=>el.dataset.owner===focusId);
-  if(target){target.focus({preventScroll:true});if(selectionStart!==null&&selectionEnd!==null){try{target.setSelectionRange(selectionStart,selectionEnd)}catch(e){}}}
+}
+function updateCard(m){
+ const card=Array.from($('people').querySelectorAll('article')).find(el=>el.dataset.card===m.id);
+ if(!card)return;
+ const name=card.querySelector('.person-name');if(name)name.textContent=m.name+(m.id===myId?'（あなた）':'');
+ const typing=card.querySelector('.typing');if(typing)typing.textContent=m.typing?'入力中…':'参加中';
+ const avatar=card.querySelector('.avatar');
+ if(avatar){
+  if(m.avatar && avatar.tagName==='IMG'){if(avatar.src!==m.avatar)avatar.src=m.avatar}
+  else if(m.avatar && avatar.tagName!=='IMG'){const img=document.createElement('img');img.className='avatar';img.alt='プロフィール画像';img.src=m.avatar;avatar.replaceWith(img)}
+  else if(!m.avatar && avatar.tagName==='IMG'){const div=document.createElement('div');div.className='avatar';div.textContent='♡';avatar.replaceWith(div)}
  }
+ const ta=card.querySelector('textarea');
+ if(ta && ta.value!== (m.text||'')){
+  const focused=document.activeElement===ta;
+  const start=focused?ta.selectionStart:null,end=focused?ta.selectionEnd:null;
+  ta.value=m.text||'';
+  if(focused && start!==null){try{ta.setSelectionRange(Math.min(start,ta.value.length),Math.min(end,ta.value.length))}catch(e){}}
+ }
+}
+let pendingUpdate=null,updateTimer=null;
+function queueUpdate(member,immediate=false){
+ pendingUpdate=member;
+ if(updateTimer)clearTimeout(updateTimer);
+ const flush=()=>{updateTimer=null;if(!pendingUpdate)return;const latest=pendingUpdate;pendingUpdate=null;send({type:'update',member:latest})};
+ if(immediate)flush();else updateTimer=setTimeout(flush,45);
 }
 function send(msg){if(host){broadcast(msg)}else if(hostConn&&hostConn.open)hostConn.send(msg)}
 function setOwnTyping(active){const el=document.querySelector('[data-typing-for="'+myId+'"]');if(el)el.textContent=active?'入力中…':'参加中'}
@@ -95,7 +119,7 @@ function acceptConn(c){
  connections.set(c.peer,c);
  c.on('data',data=>{
   if(data.type==='hello'){const m={id:c.peer,name:String(data.name||'ゲスト').slice(0,24),avatar:data.avatar||'',text:'',typing:false};members.set(c.peer,m);c.send({type:'snapshot',members:Array.from(members.values()).filter(m=>m.id!==c.peer)});broadcast({type:'join',member:m},c.peer);render();}
-  if(data.type==='update'&&members.has(c.peer)){const m={...members.get(c.peer),...data.member,id:c.peer};members.set(c.peer,m);broadcast({type:'update',member:m},c.peer);render();}
+  if(data.type==='update'&&members.has(c.peer)){const m={...members.get(c.peer),...data.member,id:c.peer};members.set(c.peer,m);broadcast({type:'update',member:m},c.peer);updateCard(m);}
   if(data.type==='leave'){members.delete(c.peer);connections.delete(c.peer);broadcast({type:'remove',id:c.peer});render();}
  });
  c.on('close',()=>{connections.delete(c.peer);members.delete(c.peer);broadcast({type:'remove',id:c.peer});render()});
@@ -114,7 +138,7 @@ function joinRoom(code){
  peer.on('open',()=>{hostConn=peer.connect('typelive-'+roomCode,{reliable:true});hostConn.on('open',()=>{setStatus('ライブ接続中',true);hostConn.send({type:'hello',name:myName,avatar:myAvatar});});hostConn.on('data',data=>{
   if(data.type==='snapshot'){members.clear();data.members.forEach(m=>members.set(m.id,m));members.set(myId,{id:myId,name:myName,avatar:myAvatar,text:'',self:true});render()}
   if(data.type==='join'){members.set(data.member.id,data.member);render()}
-  if(data.type==='update'){members.set(data.member.id,data.member);render()}
+  if(data.type==='update'){members.set(data.member.id,data.member);updateCard(data.member)}
   if(data.type==='remove'){members.delete(data.id);render()}
  });hostConn.on('close',()=>{setStatus('ルームとの接続が切れました');toast('ルーム作成者との接続が切れたよ')});});
  peer.on('error',e=>{setStatus('接続できません');toast('ルームが見つからないか、作成者が退出した可能性があります');console.error(e)});
